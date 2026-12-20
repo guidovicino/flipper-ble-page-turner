@@ -308,8 +308,13 @@ static void bpt_profile_get_gap_config(GapConfig* config, FuriHalBleProfileParam
     config->adv_service.Service_UUID_16 = UUID_HID;
     // The GAP sends adv_name as one AD structure whose FIRST byte is the AD
     // type (gap.c skips it: adv_name + 1), so prepend AD_TYPE_COMPLETE_LOCAL_NAME.
+    // adv_name is 21 bytes on Momentum but 18 on the official firmware: the name
+    // plus its NUL must fit after the AD type byte on both.
+    _Static_assert(
+        sizeof(BPT_ADV_NAME) <= sizeof(((GapConfig*)0)->adv_name) - 1,
+        "BPT_ADV_NAME too long for this SDK's GapConfig.adv_name");
     config->adv_name[0] = (char)AD_TYPE_COMPLETE_LOCAL_NAME;
-    strncpy(config->adv_name + 1, "Flipper Page Turner", sizeof(config->adv_name) - 1);
+    memcpy(config->adv_name + 1, BPT_ADV_NAME, sizeof(BPT_ADV_NAME));
     config->appearance_char = 0x03C1; // keyboard
     config->bonding_mode = true;
     // Just Works: e-readers pair as NoInputNoOutput and need no MITM.

@@ -48,7 +48,7 @@ The FAP must match the firmware API on the device (Momentum mntm-012 → API 87.
 ## Pairing (example: Xteink X4 Pro) — verified working
 
 1. On the Flipper: Apps → Bluetooth → **BLE Page Turner** (keep it open; the app holds the device awake via insomnia so advertising never stops).
-2. On the e-reader, open a book → Bluetooth menu → scan → select **"Flipper Page Turner"** (advertises itself as "Flipper Page Turner" with HID UUID 0x1812) → confirm pairing.
+2. On the e-reader, open a book → Bluetooth menu → scan → select **"Flipper PageTurn"** (advertises itself as "Flipper PageTurn" with HID UUID 0x1812) → confirm pairing.
 3. Press Right/Left on the Flipper to turn pages. If the page doesn't turn, open the app menu (Back) and switch the key mapping (arrows vs page up/down vs volume).
 
 ## Similar projects

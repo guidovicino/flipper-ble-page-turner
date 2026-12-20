@@ -7,6 +7,8 @@
 #include <furi_ble/profile_interface.h>
 
 #define BPT_VERSION "0.1"
+// Advertised local name. At most 16 characters, to fit the official firmware.
+#define BPT_ADV_NAME "Flipper PageTurn"
 
 // Link state as seen by the profile. Written in the BLE event thread; the app
 // only reads it.
