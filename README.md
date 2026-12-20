@@ -6,30 +6,34 @@ Unlike Amazon's Kindle Click (custom BLE protocol — see [zuyan9/Flipper-Zero-K
 
 ## Works with
 
-| Device | Notes |
-|---|---|
-| **Xteink X4 / X4 Pro** (stock firmware) | Pair from the Bluetooth menu inside a book. Default keys: `Page Down`/`Page Up` (0x4E/0x4B); arrows also accepted |
-| **Xteink with CrossPoint Reader** | Settings → Connectivity → Bluetooth Page Turner, optional "Learn Page Keys" |
-| Kobo, PocketBook, Tolino | Standard BT keyboard hosts |
-| Android e-readers (Boox, etc.) | BT keyboard in system settings |
-| Phones, tablets, PCs | Any HOGP host — send any key, not just page turns |
-| Kindle (stock) | ❌ uses a custom protocol, not standard HOGP — use the Kindle Click app instead |
+| Device | Status | Notes |
+|---|---|---|
+| **Xteink X4 Pro with CrossPoint Reader** | ✅ Verified | Pair from the Bluetooth menu inside a book. Default keys: `Page Down`/`Page Up` (0x4E/0x4B) |
+| **Android** | ✅ Verified | Pair as a Bluetooth keyboard in system settings |
+| Xteink X4 / X4 Pro (stock firmware) | Expected, untested | |
+| Kobo, PocketBook, Tolino | Expected, untested | Standard Bluetooth keyboard hosts |
+| Android e-readers (Boox, etc.) | Expected, untested | Volume keys (remappable on Up/Down) turn pages on many of them |
+| Windows, macOS | Expected, untested | |
+| Linux (BlueZ) | ❌ Pairing fails | See Known issues |
+| Kindle (stock) | ❌ Not supported | Custom protocol, not standard HOGP: use the Kindle Click app instead |
 
 ## Keys (configurable in-app)
 
 - D-pad **Right / Left** → page forward / back (default `Page Down` 0x4E / `Page Up` 0x4B); **OK** also = next page
 - **Up / Down** default to *Off* — remap them in the menu if you want (arrow keys 0x4F/0x50, volume 0xE9/0xEA, media next/prev 0xB5/0xB6)
 - **Back** → menu (key mapping, forget bonded host); Back again exits
-- Pressed keys are buffered while disconnected and delivered on reconnect
+- A page turn pressed while disconnected is delivered on reconnect (the last one, within 30 s)
 - Battery level is advertised via the standard Battery Service (0x180F)
 
 ## Known issues
 
-- **iOS/iPhone**: the device is visible but pairing may fail — iOS is strict about HOGP/Just Works negotiation. **Android pairs and works correctly**, as do e-readers (Xteink verified).
+- **iOS/iPhone**: the device is visible but pairing may fail; iOS is strict about HOGP/Just Works negotiation.
+- **Linux (BlueZ)**: pairing is rejected. Observed, cause not yet confirmed.
+- **Keys don't work after updating the app**: the key mapping saved on the SD card takes precedence over new defaults. Open the menu (Back) → Buttons → Reset defaults.
 
 ## Build & install
 
-Requirements: Linux/macOS/Windows, Python 3.8+, [mise](https://mise.jetr.dev) (optional but used here) or plain `pipx install ufbt`.
+Requirements: Linux/macOS/Windows, Python 3.8+, [mise](https://mise.jdx.dev) (optional but used here) or plain `pipx install ufbt`.
 
 ```bash
 # toolchain (mise tasks in mise.toml)
@@ -60,7 +64,7 @@ On the Flipper Apps Catalog (lab.flipper.net):
 - `anki_remote` — customizable BLE keyboard remote, tied to Anki flashcards
 - `talk_timer`, `zoom_remote` — presentation/Zoom clickers over USB/BT HID
 
-On GitHub: `zuyan9/Flipper-Zero-Kindle-Click` (same as the catalog one), plus BLE shutter/mouse remotes. **No generic HOGP page-turner aimed at e-readers** (Xteink/Kobo/PocketBook) exists — this app fills that gap.
+On GitHub: `zuyan9/Flipper-Zero-Kindle-Click` (same as the catalog one), plus BLE shutter/mouse remotes.
 
 ## Future work
 
@@ -68,7 +72,7 @@ Currently a focused page-turner with remappable keys (page up/down, arrows, volu
 
 ## How it works
 
-The app registers a custom BLE GATT profile on the Flipper (`FuriHalBleProfileTemplate`, `furi_ble/profile_interface.h`) exposing the standard **HID service (0x1812)** — HID Information, Report Map (boot keyboard + consumer collection), Report (notify) with Report Reference, HID Control Point — plus **Battery (0x180F)** and **Device Information (0x180A)** services. Key presses are sent as HID input reports (key-down + key-up). Reference implementation pattern: [zuyan9/Flipper-Zero-Kindle-Click](https://github.com/zuyan9/Flipper-Zero-Kindle-Click) (`kc_profile.c`). See `PIANO.md` for the full development plan and `research/risorse.md` for all collected references.
+The app registers a custom BLE GATT profile on the Flipper (`FuriHalBleProfileTemplate`, `furi_ble/profile_interface.h`) exposing the standard **HID service (0x1812)** — HID Information, Report Map (boot keyboard + consumer collection), Report (notify) with Report Reference, HID Control Point — plus **Battery (0x180F)** and **Device Information (0x180A)** services. Key presses are sent as HID input reports (key-down + key-up). Reference implementation pattern: [zuyan9/Flipper-Zero-Kindle-Click](https://github.com/zuyan9/Flipper-Zero-Kindle-Click) (`kc_profile.c`).
 
 ## Development
 
