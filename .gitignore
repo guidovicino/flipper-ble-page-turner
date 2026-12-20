@@ -1,0 +1,19 @@
+# Downloaded research material (local only)
+materials/
+refs/
+
+# Local ufbt/toolchain state
+.ufbt/
+.env
+.env.local
+dist/
+build/
+*.fap
+
+# Local research notes (kept out of git)
+PIANO.md
+research/
+.vscode/
+
+# Catalog PR material (local only)
+catalog/

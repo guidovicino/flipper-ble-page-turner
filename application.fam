@@ -1,0 +1,17 @@
+# For details & more options, see documentation/AppManifests.md in firmware repo
+
+App(
+    appid="ble_page_turner",  # Must be unique
+    name="BLE Page Turner",  # Displayed in menus
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="ble_page_turner_app",
+    stack_size=4 * 1024,
+    fap_category="Bluetooth",
+    fap_version="0.1",
+    fap_icon="ble_page_turner.png",  # 10x10 1-bit PNG
+    fap_description="BLE HID (HOGP) page-turner remote: works with e-readers and any host that accepts Bluetooth keyboards (Xteink X4 Pro, Kobo, PocketBook, Android e-readers, phones, PCs)",
+    fap_author="guidovicino",
+    fap_weburl="https://github.com/guidovicino/flipper-ble-page-turner",
+    fap_icon_assets="images",  # Image assets to compile for this application
+    sources=["*.c*", "!materials", "!refs"],  # exclude local research material from the build
+)

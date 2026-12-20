@@ -1,0 +1,30 @@
+# Toolchain for BLE Page Turner (Flipper Zero FAP)
+# Enter this folder: the mise environment activates by itself.
+
+[tools]
+python = "3.13"   # required by ufbt (>= 3.8)
+uv = "latest"    # Python tool installer
+
+[tasks.setup]
+description = "Install ufbt (Flipper build tool) as a uv tool"
+run = "uv tool install --upgrade ufbt"
+
+[tasks.sdk-momentum]
+description = "ufbt SDK = Momentum release (mntm-012, API 87.1: matches the device)"
+run = "ufbt update --index-url=https://up.momentum-fw.dev/firmware/directory.json --channel=release"
+
+[tasks.sdk-official]
+description = "ufbt SDK = official firmware release"
+run = "ufbt update --channel=release"
+
+[tasks.fap]
+description = "Build the .fap into dist/"
+run = "ufbt"
+
+[tasks.launch]
+description = "Build + upload + run on the Flipper over USB"
+run = "ufbt launch"
+
+[tasks.cli]
+description = "Flipper serial console (needs a TTY)"
+run = "ufbt cli"
