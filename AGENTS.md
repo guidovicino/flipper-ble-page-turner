@@ -1,60 +1,86 @@
-# AGENTS.md — flipper-ble-page-turner
+# AGENTS.md: flipper-ble-page-turner
 
-Operating context for coding agents working on this repository. The maintainer's
-global agent instructions live outside the repo (home directory); this file holds
-what is specific to this project.
+Operating context for coding agents working on this repository. It holds what
+is specific to this project; general agent rules live with the maintainer.
 
 ## What this is
 
 A Flipper Zero external app (FAP, C) that turns the Flipper into a standard
-Bluetooth HID keyboard (HOGP) remote, mainly to turn pages on e-readers
-(Xteink X4 Pro, Kobo, PocketBook, Android e-readers, phones, PCs) with the
-D-pad. Reference implementation pattern: `zuyan9/Flipper-Zero-Kindle-Click`.
+Bluetooth HID keyboard (HOGP) remote, mainly to turn pages on e-readers with
+the D-pad. Verified hosts: Xteink X4 Pro (CrossPoint Reader) and Android.
+Other HOGP hosts are expected to work but untested: say so in any user-facing
+text. The GATT profile is adapted from `zuyan9/Flipper-Zero-Kindle-Click`
+(MIT, credited in LICENSE).
 
 ## Language
 
-Everything in the repository — docs, comments, commit messages, UI strings —
-is in **English**. The conversation with the maintainer may be in Italian.
+Everything in the repository (docs, comments, commit messages, UI strings) is
+in English. The conversation with the maintainer may be in Italian.
 
 ## Build & toolchain
 
-- Toolchain is managed with `mise` (see `mise.toml`): `mise run setup` installs
-  ufbt, `mise run sdk-momentum` selects the Momentum SDK (mntm-012, API 87.1),
-  `mise run fap` builds, `mise run launch` builds+uploads+runs over USB,
-  `mise run cli` is the serial console.
-- The FAP API version must match the firmware on the device (Momentum mntm-012 →
-  API 87.1). On SDK mismatch: `ufbt flash_usb` or switch SDK channel.
-- Linux: the Flipper enumerates as `0483:5740` → `/dev/ttyACM*` (group
-  `dialout`); DFU is `0483:df11`. udev rules live in `materials/` if needed.
+- Toolchain via `mise` (see `mise.toml`): `mise run setup` installs ufbt,
+  `mise run sdk-momentum` selects the Momentum SDK (mntm-012, API 87.1, the
+  firmware on the test device), `mise run fap` builds, `mise run launch`
+  builds, uploads and runs over USB, `mise run cli` is the serial console.
+- The code must build on both Momentum and the official firmware SDK: CI and
+  the Apps Catalog build against official release/dev only. To check the
+  official SDK locally without touching the Momentum selection, use a separate
+  ufbt home: `UFBT_HOME=<dir> ufbt update --channel=release && UFBT_HOME=<dir> ufbt`.
+- `ufbt launch` cannot start the app while an older instance is open: the
+  maintainer closes it on the Flipper and reopens it.
 
 ## Testing
 
-- No host emulator: test on the real device. One test at a time, coordinated
-  with the maintainer (who physically presses Flipper buttons when needed;
-  `input send <key> press|release` over the CLI also injects keys).
-- Test rig: Flipper Zero ("Roclaun", Momentum mntm-012) + Xteink X4 Pro
-  (CrossPoint firmware). Pair from the e-reader's in-book Bluetooth menu.
-- Verified behaviors so far (see git log): advertising with name+UUID 0x1812,
-  pairing/bond, page turn both directions, auto-reconnect, queued keys,
-  button remap persistence, forget+rebond, stress reconnect.
+- No host emulator: test on the real device, one test at a time, coordinated
+  with the maintainer, who presses the Flipper and host buttons.
+- Any change to BLE, advertising or key handling needs an on-device retest
+  before it is described as verified.
+- Verified on 2026-12-20 (Momentum mntm-012, Xteink X4 Pro/CrossPoint):
+  advertising with name and HID UUID 0x1812, pairing and bond, page turn both
+  directions, auto-reconnect, queued page turn, button remap persistence,
+  forget and rebond, stress reconnect; after the rename to "Flipper PageTurn",
+  fresh pairing and page turn. Android: pairing and page turn.
 
-## BLE quirks learned (do not regress these)
+## BLE and app quirks (do not regress these)
 
-- `GapConfig.adv_name[0]` must be the AD type (`0x09` =
-  `AD_TYPE_COMPLETE_LOCAL_NAME`); the GAP treats the first byte as the AD type
-  and the rest as the name. Without it the advertised name is broken.
+- `GapConfig.adv_name[0]` must be the AD type (`AD_TYPE_COMPLETE_LOCAL_NAME`);
+  the GAP sends the rest as the name.
+- `adv_name` is 21 bytes on Momentum but 18 on the official firmware: the name
+  is at most 16 characters. `BPT_ADV_NAME` is checked by a static assert.
 - Hold `furi_hal_power_insomnia_enter()` while the app runs: if the Flipper
-  sleeps, BLE advertising stops and hosts can't see it.
-- The GAP throttles advertising after ~60 s; restart it every ~55 s.
-- Pairing with a Linux/BlueZ host is rejected (NumericComparison quirk of the
-  ST stack); NoInputNoOutput peers (e-readers) pair via Just Works/rebond.
+  sleeps, advertising stops.
+- The GAP slows advertising after 60 s; the app restarts it every 55 s.
+- The button map saved on SD (`apps_data/ble_page_turner/buttons`) overrides
+  the defaults: after changing defaults, test with Buttons → Reset defaults.
+- Pairing with Linux/BlueZ fails. Observed, cause not confirmed (suspected
+  pairing-method negotiation with the ST stack).
 
-## Git & hygiene
+## Git & GitHub
 
-- Fetch/pull before working — more than one machine may write here.
-- Commit messages in English, imperative, with the trailer:
-  `Generated by Mistral Vibe.` / `Co-Authored-By: Mistral Vibe <vibe@mistral.ai>`
-- Never commit secrets, tokens, keys or bond files; refer to them by location.
-- Research material (`materials/`, `refs/`, `PIANO.md`, `research/`) is
-  local-only and gitignored — do not track it. Before deleting anything, prove
-  it redundant and keep a local copy.
+- Fetch before working: more than one machine may write here.
+- Never rewrite pushed history on `main` (no force-push, amend or squash of
+  pushed commits): the repository is public, rewritten commits stay readable
+  by SHA, and the catalog pins commit SHAs.
+- Push only with green CI in mind: check the run after every push and fix a
+  red build before pushing anything else.
+- Commit messages in English, imperative mood.
+- Never commit secrets, keys, bond files or local paths (e.g.
+  `.vscode/compile_commands.json`).
+- Local-only, gitignored: `materials/`, `refs/`, `research/`, `PIANO.md`,
+  `catalog/`. Never link them from tracked docs.
+- Actions on repositories you don't own (catalog PRs, issues, comments) need
+  the maintainer's explicit confirmation each time.
+
+## Flipper Apps Catalog submission
+
+- PR: flipperdevices/flipper-application-catalog#1508, manifest at
+  `applications/Bluetooth/ble_page_turner/manifest.yml` on the fork branch.
+- Update by adding commits to the fork branch; point `commit_sha` at a pushed
+  commit with green CI.
+- Validate before pushing: `python3 tools/bundle.py --nolint <manifest> bundle.zip`
+  from a catalog checkout.
+- Screenshots: qFlipper captures, unscaled (512x256). Never resize them.
+- `description` points to `docs/catalog.md`: the catalog accepts only level
+  1-2 headers, bold/italic, lists and links (no tables, code or backticks).
+- Fill the catalog's PR template, including the AI usage disclosure.
