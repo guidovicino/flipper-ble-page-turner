@@ -538,7 +538,7 @@ static void remote_draw(Canvas* canvas, void* model_ptr) {
     canvas_draw_xbm(canvas, 3, 14, 5, 9, GLYPH_BLUETOOTH);
     canvas_set_color(canvas, ColorBlack);
 
-    draw_battery(canvas, 12, 13, model->battery);
+    draw_battery(canvas, 14, 15, model->battery);
 
     canvas_set_font(canvas, FontPrimary);
     if(model->status == BptStatusReady) {
